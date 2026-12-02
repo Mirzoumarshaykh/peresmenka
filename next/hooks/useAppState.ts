@@ -15,6 +15,7 @@ export interface AppTask {
   createdBy: string; createdAt: number; assignee: string;
   lastUpdateAt: number | null; lastUpdateBy: string | null; lastUpdateText: string | null;
   closedBy: string | null; closedAt: number | null; checklist: unknown;
+  noScore?: boolean;
 }
 
 export interface AppCompany {
@@ -35,6 +36,14 @@ export interface AppHandover {
   items?: Array<{ taskId: string; title: string; text: string }>;
 }
 
+export interface AppNotif {
+  id: string; userId: string; taskId?: string; kind: string; text: string; at: number; read: boolean;
+}
+
+export interface AppGameResult {
+  id: string; game: string; userId: string; points: number; timeMs: number; mode: string; at: number;
+}
+
 export interface AppState {
   rev: number;
   me: AppUser;
@@ -48,6 +57,9 @@ export interface AppState {
   extendedTaskForm?: boolean;
   shifts?: Record<string, { start: number; manual?: boolean }>;
   handovers?: AppHandover[];
+  notifs?: AppNotif[];
+  vapidKey?: string;
+  games?: AppGameResult[];
 }
 
 export function useAppState() {

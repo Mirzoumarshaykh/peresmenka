@@ -216,3 +216,46 @@ select.in { appearance: none; }
 .banner .btn { background: var(--ink); color: var(--amber); }
 .banner.calm { background: var(--panel); color: var(--fg); font-weight: 500; }
 .banner.calm .btn { background: var(--sage); color: var(--ink); }
+
+/* ---- starfield ---- */
+.starfield { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; opacity: .6; }
+@keyframes twinkle { 0%, 100% { opacity: .1; } 50% { opacity: .6; } }
+
+/* ---- score view ---- */
+.score-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding-top: 44px; margin-bottom: 24px; }
+.period { display: flex; align-items: center; gap: 8px; }
+.period .seg { display: flex; gap: 2px; background: var(--panel); border-radius: 999px; padding: 4px; }
+.period .seg button { background: none; border: none; border-radius: 999px; color: var(--muted); font: 700 14px/1 var(--f-display); padding: 7px 13px; cursor: pointer; }
+.period .seg button[aria-pressed="true"] { background: var(--fg); color: var(--ink); }
+.period .label { font: 700 14px/1 var(--f-display); color: var(--fg); min-width: 120px; text-align: center; }
+.arrow-btn { background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--fg); font-size: 18px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.arrow-btn:disabled { opacity: .3; cursor: default; }
+.score-grid { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: clamp(20px,3vw,40px); align-items: start; padding-bottom: 64px; }
+.lb { display: flex; flex-direction: column; gap: 10px; }
+.lb-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--panel); }
+.lb-row.first { border-color: var(--amber); }
+.lb-row.me { background: var(--panel-2); }
+.lb-name { font-weight: 600; font-size: 15px; }
+.bar { height: 6px; background: var(--panel-2); border-radius: 999px; margin-top: 6px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--sage); border-radius: 999px; transition: width .4s; }
+.rank { font: 800 22px/1 var(--f-display); color: var(--dim, var(--muted)); min-width: 28px; }
+.pts { font: 800 28px/1 var(--f-display); letter-spacing: -.04em; text-align: right; min-width: 60px; }
+.pts small { display: block; font: 500 11px/1.4 var(--f-body); color: var(--muted); }
+.comp-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
+.side { display: flex; flex-direction: column; gap: 20px; }
+/* ---- games ---- */
+.games-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding-top: 28px; margin-bottom: 22px; }
+.games-list { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,300px),1fr)); gap: 14px; padding-bottom: 64px; }
+.game-card { background: var(--panel); border: 1px solid transparent; border-radius: var(--r-lg); padding: 22px; display: grid; gap: 12px; align-content: start; text-align: left; cursor: pointer; transition: border-color .15s,transform .15s; color: var(--fg); }
+.game-card:hover { border-color: var(--line); transform: translateY(-2px); }
+.game-card h3 { margin: 0; font: 800 34px/.95 var(--f-display); letter-spacing: -.045em; }
+.game-card p { margin: 0; color: var(--muted); }
+.game-card.soon { cursor: default; border: 1.5px dashed var(--line); background: transparent; }
+.game-card.soon:hover { transform: none; }
+.game-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-top: 22px; margin-bottom: 14px; }
+.game-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.game-stats span { background: var(--panel); border-radius: 999px; padding: 7px 12px; font: 600 13px var(--f-mono); font-variant-numeric: tabular-nums; }
+.game-stats b { color: var(--amber); }
+.game-grid { display: grid; grid-template-columns: minmax(0,1fr) 300px; gap: clamp(16px,2.5vw,28px); align-items: start; padding-bottom: 64px; }
+.col-sub { color: var(--muted); font-size: 15px; margin-top: 4px; }
+@media (max-width: 768px) { .score-grid, .game-grid { grid-template-columns: 1fr; } }

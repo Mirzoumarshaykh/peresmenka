@@ -11,8 +11,11 @@ export default function ProfileClient({ me }: Props) {
   const [newPw, setNewPw] = useState('');
   const [nameMsg, setNameMsg] = useState('');
   const [pwMsg, setPwMsg] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState(me.avatar ?? '');
+  const [avatarMsg, setAvatarMsg] = useState('');
   const [savingName, setSavingName] = useState(false);
   const [savingPw, setSavingPw] = useState(false);
+  const [savingAvatar, setSavingAvatar] = useState(false);
 
   async function saveName(e: React.FormEvent) {
     e.preventDefault();
@@ -60,6 +63,16 @@ export default function ProfileClient({ me }: Props) {
           <input value={name} onChange={e => setName(e.target.value)} required maxLength={40} />
           <button type="submit" disabled={savingName} className={styles.btn}>{savingName ? '…' : 'Сохранить'}</button>
           {nameMsg && <p className={styles.msg}>{nameMsg}</p>}
+        </form>
+      </div>
+
+      <div className={styles.section}>
+        <h2 className={styles.sectionTitle}>Аватар (ссылка на фото)</h2>
+        <form onSubmit={async (e) => { e.preventDefault(); setSavingAvatar(true); setAvatarMsg(''); const r = await fetch('/api/me/avatar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: avatarUrl }) }); setSavingAvatar(false); const d = await r.json(); setAvatarMsg(r.ok ? 'Сохранено ✓' : d.error || 'Ошибка'); }} className={styles.form}>
+          {avatarUrl && <img src={avatarUrl} alt="avatar" style={{ width: 72, height: 72, borderRadius: '50%', objectFit: 'cover', marginBottom: 8 }} />}
+          <input value={avatarUrl} onChange={e => setAvatarUrl(e.target.value)} placeholder="https://…" type="url" />
+          <button type="submit" disabled={savingAvatar} className={styles.btn}>{savingAvatar ? '…' : 'Сохранить'}</button>
+          {avatarMsg && <p className={styles.msg}>{avatarMsg}</p>}
         </form>
       </div>
 
