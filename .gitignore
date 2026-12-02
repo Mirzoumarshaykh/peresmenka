@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Live data & secrets (never commit)
+data/
+*.env
+*.pem
+*.key
+
+# Logs
+logs/
+*.log
+
+# OS
+.DS_Store
+
+# User-uploaded files (client photos / documents)
+public/uploads/
+public/u/
+
+# Internal install guide (contains staff names)
+README.internal.md

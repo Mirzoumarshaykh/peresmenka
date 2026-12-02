@@ -1,0 +1,17 @@
+{
+  "name": "peresmenka",
+  "version": "1.0.0",
+  "description": "Сайт передачи смен fleet-отдела. Работает на твоём Маке. Ребята заходят через Tailscale, это частная сеть, которую снаружи никто не видит.",
+  "main": "server.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "web-push": "^3.6.7"
+  }
+}
