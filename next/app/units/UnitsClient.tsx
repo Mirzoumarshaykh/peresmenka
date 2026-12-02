@@ -1,12 +1,12 @@
 'use client';
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { DbUnit, DbCompany } from '@/lib/db';
-import { AppUser } from '@/hooks/useAppState';
-import styles from './units.module.css';
+import { AppUnit, AppCompany, AppUser } from '@/hooks/useAppState';
+import UnitDrawer from '@/components/UnitDrawer';
+import AddUnitDrawer from '@/components/AddUnitDrawer';
 
 type Filter = 'all' | 'active' | 'inactive';
 const OWNERSHIP_LABEL: Record<string, string> = { comp: 'Company', own: 'O/O', rent: 'L/O' };
-const KIND_LABEL: Record<string, string> = { truck: '🚛 Truck', trailer: '🚚 Trailer' };
 
 interface Props {
   units: DbUnit[];
@@ -14,12 +14,21 @@ interface Props {
   me: AppUser;
 }
 
-export default function UnitsClient({ units, companies, me }: Props) {
+export default function UnitsClient({ units: initialUnits, companies: initialCompanies, me }: Props) {
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
-  const [updating, setUpdating] = useState<string | null>(null);
-  const [localUnits, setLocalUnits] = useState(units);
+  const [localUnits, setLocalUnits] = useState<AppUnit[]>(initialUnits as unknown as AppUnit[]);
+  const [companies] = useState<AppCompany[]>(initialCompanies as unknown as AppCompany[]);
   const [kindFilter, setKindFilter] = useState<'all'|'truck'|'trailer'>('all');
+  const [drawerUnit, setDrawerUnit] = useState<AppUnit | null>(null);
+  const [showAdd, setShowAdd] = useState(false);
+
+  const canWrite = me.role === 'owner' || (me.perms?.write ?? true);
+
+  const refresh = useCallback(async () => {
+    const st = await fetch('/api/state').then(r => r.json()).catch(() => null);
+    if (st?.units) setLocalUnits(st.units);
+  }, []);
 
   const visible = localUnits.filter(u => {
     if (filter !== 'all' && u.status !== filter) return false;
@@ -34,72 +43,96 @@ export default function UnitsClient({ units, companies, me }: Props) {
     return true;
   });
 
-  async function toggleStatus(unit: DbUnit) {
-    const next = unit.status === 'active' ? 'inactive' : 'active';
-    setUpdating(unit.id);
-    const res = await fetch(`/api/units/${unit.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: next }),
-    });
-    setUpdating(null);
-    if (res.ok) {
-      setLocalUnits(us => us.map(u => u.id === unit.id ? { ...u, status: next } : u));
-    }
-  }
-
   const coMap = Object.fromEntries(companies.map(c => [c.id, c]));
+
+  const drawerCompany = drawerUnit ? coMap[drawerUnit.companyId ?? ''] : null;
 
   return (
     <div>
-      <div className={styles.toolbar}>
-        <h1 className={styles.title}>Юниты</h1>
-        <input className={styles.searchInput} placeholder="Поиск..." value={search} onChange={e => setSearch(e.target.value)} />
-        <div className={styles.filters}>
+      <div className="toolbar">
+        <h1 style={{ font: '800 clamp(28px,4vw,52px)/.9 var(--f-display)', letterSpacing: '-.04em', margin: 0 }}>
+          юниты<sup style={{ font: '600 14px/1 var(--f-mono)', color: 'var(--amber)', marginLeft: 10, letterSpacing: 0, verticalAlign: 'top', position: 'relative', top: '.4em' }}>{localUnits.length}</sup>
+        </h1>
+        <input className="search" placeholder="Поиск юнита, водителя, компании…" value={search} onChange={e => setSearch(e.target.value)} />
+        <div className="chips">
           {(['all', 'active', 'inactive'] as Filter[]).map(f => (
-            <button key={f} className={`${styles.filterBtn} ${filter === f ? styles.active : ''}`} onClick={() => setFilter(f)}>
+            <button key={f} className="chip" aria-pressed={String(filter === f) as 'true'|'false'} onClick={() => setFilter(f)}>
               {f === 'all' ? 'Все' : f === 'active' ? 'Активные' : 'Неактивные'}
               {' '}({localUnits.filter(u => f === 'all' || u.status === f).length})
             </button>
           ))}
         </div>
-        <div className={styles.filters}>
+        <div className="chips">
           {(['all', 'truck', 'trailer'] as const).map(k => (
-            <button key={k} className={`${styles.filterBtn} ${kindFilter === k ? styles.active : ''}`} onClick={() => setKindFilter(k)}>
+            <button key={k} className="chip" aria-pressed={String(kindFilter === k) as 'true'|'false'} onClick={() => setKindFilter(k)}>
               {k === 'all' ? 'Все типы' : k === 'truck' ? '🚛 Траки' : '🚚 Трейлеры'}
             </button>
           ))}
         </div>
+        {canWrite && (
+          <button className="btn primary" style={{ marginLeft: 'auto' }} onClick={() => setShowAdd(true)}>+ Добавить</button>
+        )}
       </div>
-      {visible.length === 0 && <p className={styles.empty}>Юниты не найдены.</p>}
-      <div className={styles.grid}>
-        {visible.map(unit => {
-          const co = coMap[unit.companyId ?? ''];
-          return (
-            <div key={unit.id} className={`${styles.card} ${styles[unit.status]}`}>
-              <div className={styles.cardTop}>
-                <span className={styles.unitNum}>{unit.number}</span>
-                <span className={styles.kind}>{KIND_LABEL[unit.kind] ?? unit.kind}</span>
-              </div>
-              <div className={styles.cardMeta}>
-                <span className={styles.ownership}>{OWNERSHIP_LABEL[unit.ownership] ?? unit.ownership}</span>
-                {co && <span className={styles.coName}>{co.name}</span>}
-              </div>
-              {unit.driver && <div className={styles.driver}>👤 {unit.driver}</div>}
-              <div className={styles.cardActions}>
-                <span className={`${styles.badge} ${styles['badge_' + unit.status]}`}>{unit.status === 'active' ? 'Активный' : 'Неактивный'}</span>
-                <button
-                  className={styles.toggleBtn}
-                  disabled={updating === unit.id}
-                  onClick={() => toggleStatus(unit)}
-                >
-                  {updating === unit.id ? '…' : unit.status === 'active' ? 'Деактивировать' : 'Активировать'}
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+
+      {visible.length === 0 ? (
+        <div className="empty">
+          <strong>Нет юнитов</strong>
+          <p>Попробуйте изменить фильтры или добавьте первый юнит.</p>
+          {canWrite && <button className="btn" onClick={() => setShowAdd(true)}>+ Добавить юнит</button>}
+        </div>
+      ) : (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,280px),1fr))', gap: 12, paddingBottom: 48 }}>
+          {visible.map(unit => {
+            const co = coMap[unit.companyId ?? ''];
+            return (
+              <button key={unit.id}
+                onClick={() => setDrawerUnit(unit)}
+                style={{ background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 'var(--r-md)', padding: '14px 16px', textAlign: 'left', cursor: 'pointer', display: 'grid', gap: 8, transition: 'border-color .15s, transform .15s' }}
+                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--sage)'; (e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)'; }}
+                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--line)'; (e.currentTarget as HTMLElement).style.transform = ''; }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+                  <span style={{ font: '700 18px/1.2 var(--f-display)', letterSpacing: '-.02em' }}>{unit.number}</span>
+                  <span className="mono muted" style={{ fontSize: 11 }}>{unit.kind === 'truck' ? '🚛' : '🚚'}</span>
+                </div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <span className={`tag ${unit.status === 'active' ? 'ok' : ''}`} style={{ fontSize: 10 }}>{unit.status === 'active' ? 'актив.' : 'неакт.'}</span>
+                  <span className="tag" style={{ fontSize: 10 }}>{OWNERSHIP_LABEL[unit.ownership] || unit.ownership}</span>
+                  {co && <span className="mono muted" style={{ fontSize: 11 }}>{co.name}</span>}
+                </div>
+                {unit.driver && <div style={{ fontSize: 13, color: 'var(--muted)' }}>👤 {unit.driver}</div>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {drawerUnit && drawerCompany && (
+        <UnitDrawer
+          unit={drawerUnit}
+          company={drawerCompany}
+          me={me}
+          onClose={() => setDrawerUnit(null)}
+          onRefresh={async () => { await refresh(); const st = await fetch('/api/state').then(r=>r.json()).catch(()=>null); if (st?.units) { const fresh = st.units.find((u: AppUnit) => u.id === drawerUnit.id); if (fresh) setDrawerUnit(fresh); } }}
+        />
+      )}
+
+      {showAdd && (
+        <AddUnitDrawer
+          companies={companies}
+          onClose={() => setShowAdd(false)}
+          onDone={async (id) => {
+            setShowAdd(false);
+            await refresh();
+            const st = await fetch('/api/state').then(r => r.json()).catch(() => null);
+            if (st?.units) {
+              const fresh: AppUnit = st.units.find((u: AppUnit) => u.id === id);
+              const co = companies.find(c => c.id === fresh?.companyId);
+              if (fresh && co) setDrawerUnit(fresh);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }
