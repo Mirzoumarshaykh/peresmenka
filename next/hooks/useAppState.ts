@@ -30,6 +30,11 @@ export interface AppUnit {
   createdAt: number; createdBy: string;
 }
 
+export interface AppHandover {
+  id: string; by: string; at: number; to: string | null; note?: string;
+  items?: Array<{ taskId: string; title: string; text: string }>;
+}
+
 export interface AppState {
   rev: number;
   me: AppUser;
@@ -40,6 +45,9 @@ export interface AppState {
   units: AppUnit[];
   checklist: { id: string; label: string }[];
   schedule: unknown;
+  extendedTaskForm?: boolean;
+  shifts?: Record<string, { start: number; manual?: boolean }>;
+  handovers?: AppHandover[];
 }
 
 export function useAppState() {
@@ -67,8 +75,36 @@ export function useAppState() {
 
   useEffect(() => {
     refresh();
-    const interval = setInterval(refresh, 20000);
-    return () => clearInterval(interval);
+
+    // SSE for real-time updates, fallback to polling
+    let es: EventSource | null = null;
+    let pollInterval: ReturnType<typeof setInterval> | null = null;
+
+    if (typeof window !== 'undefined' && typeof EventSource !== 'undefined') {
+      try {
+        es = new EventSource('/api/events');
+        es.onmessage = (e) => {
+          try {
+            const d = JSON.parse(e.data);
+            if (d.rev !== undefined && d.rev !== revRef.current) refresh();
+          } catch {}
+        };
+        es.onerror = () => {
+          // SSE failed, fall back to polling
+          if (es) { es.close(); es = null; }
+          if (!pollInterval) pollInterval = setInterval(refresh, 20000);
+        };
+      } catch {
+        pollInterval = setInterval(refresh, 20000);
+      }
+    } else {
+      pollInterval = setInterval(refresh, 20000);
+    }
+
+    return () => {
+      if (es) es.close();
+      if (pollInterval) clearInterval(pollInterval);
+    };
   }, [refresh]);
 
   return { state, loading, error, refresh };

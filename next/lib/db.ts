@@ -95,10 +95,12 @@ export interface DbNotif {
 
 export interface DbHandover {
   id: string;
-  from: string;
-  to: string;
+  from?: string;
+  by?: string;
+  to: string | null;
   at: number;
   note?: string;
+  items?: Array<{ taskId: string; title: string; text: string }>;
 }
 
 export interface Db {

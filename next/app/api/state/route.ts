@@ -35,5 +35,8 @@ export async function GET() {
     units: Object.values(db.units ?? {}),
     checklist: db.config.checklist,
     schedule: db.config.schedule,
+    extendedTaskForm: db.config.extendedTaskForm ?? false,
+    shifts: db.shifts ?? {},
+    handovers: Object.values(db.handovers ?? {}).sort((a, b) => (b as {at:number}).at - (a as {at:number}).at).slice(0, 30),
   });
 }
