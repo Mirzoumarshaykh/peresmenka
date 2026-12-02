@@ -1974,6 +1974,12 @@ function renderUnits(full) {
     onclick: e => { S.unitsStatus = val; [...statusRow.children].forEach(b => b.setAttribute("aria-pressed", String(b === e.currentTarget))); paint(); }, text: label });
   const statusRow = h("div", { class: "row", style: "gap:6px;flex-wrap:wrap" }, statusChips.map(s => statusChip(s[0], s[1])));
 
+  // Фильтр по компаниям (как в заданиях)
+  const compNames = [...new Set(all.map(x => x.c.name))].sort((a, b) => (a === "Other") - (b === "Other") || a.localeCompare(b, "ru"));
+  const compChip = (val, label) => h("button", { class: "chip", type: "button", "aria-pressed": String((S.unitsCompany || "") === val),
+    onclick: e => { S.unitsCompany = val; [...companyRow.children].forEach(b => b.setAttribute("aria-pressed", "false")); e.currentTarget.setAttribute("aria-pressed", "true"); paint(); }, text: label });
+  const companyRow = h("div", { class: "row", style: "gap:6px;flex-wrap:wrap" }, compChip("", "все компании"), compNames.map(n => compChip(n, n)));
+
   // Счётчики (Active / Inactive / Всего)
   const statNum = (n, label, color) => h("div", { style: "display:flex;flex-direction:column;align-items:flex-end;line-height:1.2" },
     h("b", { style: "font-size:18px;color:" + (color || "var(--fg)"), text: String(n) }),
@@ -2011,9 +2017,11 @@ function renderUnits(full) {
     const q = (S.unitsQ || "").trim().toLowerCase();
     const k = S.unitsKind || "all";
     const st = S.unitsStatus || "all";
+    const comp = S.unitsCompany || "";
     const shown = all.filter(x => {
       if (k !== "all" && (x.u.kind === "trailer" ? "trailer" : "truck") !== k) return false;
       if (st !== "all" && (x.u.status || "inactive") !== st) return false;
+      if (comp && x.c.name !== comp) return false;
       if (!q) return true;
       const info = x.u.info || {};
       return (x.u.number + " " + x.c.name + " " + (x.u.driver || "") + " " + (info.vin || "") + " " + (info.plate || "") + " " + (info.make || "")).toLowerCase().includes(q);
@@ -2036,7 +2044,7 @@ function renderUnits(full) {
   $("#main").replaceChildren(
     h("div", { style: "display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:0 0 14px;padding-top:44px" },
       h("h2", { class: "big", style: "margin:0" }, "юниты.", count), statsRow),
-    h("div", { style: "display:flex;flex-direction:column;gap:10px;margin:0 0 16px" }, search,
+    h("div", { style: "display:flex;flex-direction:column;gap:10px;margin:0 0 16px" }, search, companyRow,
       h("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap" }, chipsRow, statusRow, addBtn || h("span"))),
     tableWrap);
   paint();
