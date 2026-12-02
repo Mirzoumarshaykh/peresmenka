@@ -1,6 +1,7 @@
 'use client';
 import styles from './schedule.module.css';
 import { AppUser } from '@/hooks/useAppState';
+import ETClocks from '@/components/ETClocks';
 
 interface Slot { userId: string; start: string; end: string }
 interface Schedule { tz: string; days: Slot[][] }
@@ -19,6 +20,7 @@ export default function ScheduleClient({ schedule, users, me }: Props) {
 
   return (
     <div>
+      <ETClocks />
       <h1 className={styles.pageTitle}>График смен</h1>
       <p className={styles.tz}>Часовой пояс: {schedule.tz}</p>
       <div className={styles.table}>

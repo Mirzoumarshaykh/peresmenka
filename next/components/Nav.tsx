@@ -43,6 +43,12 @@ export default function Nav({ user, onShift, notifs = [], vapidKey }: Props) {
     }
   }
 
+  useEffect(() => {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  }, []);
+
   const setupPush = useCallback(async () => {
     if (!vapidKey || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
     try {

@@ -23,12 +23,20 @@ function relTime(ts: number | null): string {
   return Math.floor(d / 86400000) + ' д';
 }
 
-function TaskCard({ task, users, me, onClick }: {
+function TaskCard({ task, users, me, onClick, onDragStart }: {
   task: AppTask; users: AppUser[]; me: AppUser; onClick: () => void;
+  onDragStart?: (id: string) => void;
 }) {
+  const [dragging, setDragging] = useState(false);
   const assignee = users.find(u => u.id === task.assignee);
   return (
-    <div className={`${styles.card} ${task.urgent ? styles.cardUrgent : ''}`} onClick={onClick}>
+    <div
+      className={`${styles.card} ${task.urgent ? styles.cardUrgent : ''} ${dragging ? styles.cardDragging : ''}`}
+      draggable
+      onDragStart={e => { e.dataTransfer.setData('text/plain', task.id); e.dataTransfer.effectAllowed = 'move'; setDragging(true); onDragStart?.(task.id); }}
+      onDragEnd={() => setDragging(false)}
+      onClick={onClick}
+    >
       <div className={styles.cardNum}>#{task.num} · {task.company}</div>
       <div className={styles.cardTitle}>{task.title}</div>
       {(task.truck || task.trailer) && (
@@ -343,6 +351,33 @@ export default function TasksClient({ initialOpen, initialDone, users, me, compa
 
   function openDetail(t: AppTask) { setSelected(t); }
 
+  async function moveTask(id: string, target: 'fire' | 'open' | 'pti' | 'monthly' | 'done') {
+    const all = [...open, ...done];
+    const t = all.find(x => x.id === id);
+    if (!t) return;
+    if (target === 'done') {
+      if (t.status === 'open') setSelected(t); // open close modal
+      return;
+    }
+    if (t.status !== 'open') {
+      await fetch(`/api/tasks/${id}/reopen`, { method: 'POST' });
+    }
+    if (target === 'monthly') {
+      if (!t.monthly) await fetch(`/api/tasks/${id}/monthly`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ monthly: true }) });
+      await refresh(); return;
+    }
+    if (target === 'pti') {
+      if (!t.pti) await fetch(`/api/tasks/${id}/pti`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pti: true }) });
+      await refresh(); return;
+    }
+    // fire or open — clear monthly/pti flags, set/clear urgent
+    if (t.monthly) await fetch(`/api/tasks/${id}/monthly`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ monthly: false }) });
+    if (t.pti) await fetch(`/api/tasks/${id}/pti`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pti: false }) });
+    const want = target === 'fire';
+    if (!!t.urgent !== want) await fetch(`/api/tasks/${id}/urgent`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ urgent: want }) });
+    await refresh();
+  }
+
   return (
     <div>
       <div className={styles.toolbar}>
@@ -365,11 +400,11 @@ export default function TasksClient({ initialOpen, initialDone, users, me, compa
       </div>
 
       <div className={styles.board}>
-        <Column title="🔴 Срочно" count={urgent.length} tasks={urgent} users={users} me={me} onSelect={openDetail} colorClass={styles.colUrgent} />
-        <Column title="В работе" count={inProgress.length} tasks={inProgress} users={users} me={me} onSelect={openDetail} colorClass={styles.colNormal} />
-        <Column title="PTI" count={ptiTasks.length} tasks={ptiTasks} users={users} me={me} onSelect={openDetail} colorClass={styles.colPTI} />
-        <Column title="Конец месяца" count={monthly.length} tasks={monthly} users={users} me={me} onSelect={openDetail} colorClass={styles.colMonthly} />
-        <Column title="✓ Готово" count={doneTasks.length} tasks={doneTasks} users={users} me={me} onSelect={openDetail} colorClass={styles.colDone} />
+        <Column title="🔴 Срочно" count={urgent.length} tasks={urgent} users={users} me={me} onSelect={openDetail} colorClass={styles.colUrgent} onDrop={id => moveTask(id, 'fire')} />
+        <Column title="В работе" count={inProgress.length} tasks={inProgress} users={users} me={me} onSelect={openDetail} colorClass={styles.colNormal} onDrop={id => moveTask(id, 'open')} />
+        <Column title="PTI" count={ptiTasks.length} tasks={ptiTasks} users={users} me={me} onSelect={openDetail} colorClass={styles.colPTI} onDrop={id => moveTask(id, 'pti')} />
+        <Column title="Конец месяца" count={monthly.length} tasks={monthly} users={users} me={me} onSelect={openDetail} colorClass={styles.colMonthly} onDrop={id => moveTask(id, 'monthly')} />
+        <Column title="✓ Готово" count={doneTasks.length} tasks={doneTasks} users={users} me={me} onSelect={openDetail} colorClass={styles.colDone} onDrop={id => moveTask(id, 'done')} />
       </div>
 
       {showCreate && (
@@ -394,12 +429,19 @@ export default function TasksClient({ initialOpen, initialDone, users, me, compa
   );
 }
 
-function Column({ title, count, tasks, users, me, onSelect, colorClass }: {
+function Column({ title, count, tasks, users, me, onSelect, colorClass, onDrop }: {
   title: string; count: number; tasks: AppTask[]; users: AppUser[];
   me: AppUser; onSelect: (t: AppTask) => void; colorClass: string;
+  onDrop: (taskId: string) => void;
 }) {
+  const [hover, setHover] = useState(false);
   return (
-    <div className={`${styles.column} ${colorClass}`}>
+    <div
+      className={`${styles.column} ${colorClass} ${hover ? styles.columnDropHover : ''}`}
+      onDragOver={e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setHover(true); }}
+      onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setHover(false); }}
+      onDrop={e => { e.preventDefault(); setHover(false); const id = e.dataTransfer.getData('text/plain'); if (id) onDrop(id); }}
+    >
       <div className={styles.colHeader}>{title} <span className={styles.colCount}>{count}</span></div>
       <div className={styles.colCards}>
         {tasks.map(t => <TaskCard key={t.id} task={t} users={users} me={me} onClick={() => onSelect(t)} />)}
