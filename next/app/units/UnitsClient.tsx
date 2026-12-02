@@ -20,6 +20,7 @@ export default function UnitsClient({ units: initialUnits, companies: initialCom
   const [localUnits, setLocalUnits] = useState<AppUnit[]>(initialUnits as unknown as AppUnit[]);
   const [companies] = useState<AppCompany[]>(initialCompanies as unknown as AppCompany[]);
   const [kindFilter, setKindFilter] = useState<'all'|'truck'|'trailer'>('all');
+  const [companyFilter, setCompanyFilter] = useState('');
   const [drawerUnit, setDrawerUnit] = useState<AppUnit | null>(null);
   const [showAdd, setShowAdd] = useState(false);
 
@@ -30,9 +31,16 @@ export default function UnitsClient({ units: initialUnits, companies: initialCom
     if (st?.units) setLocalUnits(st.units);
   }, []);
 
+  const sortedCompanies = [...companies].sort((a, b) => {
+    if (a.name === 'Other') return 1;
+    if (b.name === 'Other') return -1;
+    return a.name.localeCompare(b.name, 'ru');
+  });
+
   const visible = localUnits.filter(u => {
     if (filter !== 'all' && u.status !== filter) return false;
     if (kindFilter !== 'all' && u.kind !== kindFilter) return false;
+    if (companyFilter && u.companyId !== companyFilter) return false;
     if (search) {
       const q = search.toLowerCase();
       const co = companies.find(c => c.id === u.companyId);
@@ -66,6 +74,14 @@ export default function UnitsClient({ units: initialUnits, companies: initialCom
           {(['all', 'truck', 'trailer'] as const).map(k => (
             <button key={k} className="chip" aria-pressed={String(kindFilter === k) as 'true'|'false'} onClick={() => setKindFilter(k)}>
               {k === 'all' ? 'Все типы' : k === 'truck' ? '🚛 Траки' : '🚚 Трейлеры'}
+            </button>
+          ))}
+        </div>
+        <div className="chips">
+          <button className="chip" aria-pressed={String(companyFilter === '') as 'true'|'false'} onClick={() => setCompanyFilter('')}>все компании</button>
+          {sortedCompanies.map(c => (
+            <button key={c.id} className="chip" aria-pressed={String(companyFilter === c.id) as 'true'|'false'} onClick={() => setCompanyFilter(c.id)}>
+              {c.name}
             </button>
           ))}
         </div>
