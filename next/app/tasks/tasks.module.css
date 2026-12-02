@@ -1,0 +1,126 @@
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+}
+.pageTitle { font-size: 1.25rem; font-weight: 700; margin-right: 0.5rem; }
+.searchInput { max-width: 220px; }
+.select { max-width: 180px; width: auto; }
+.mineLabel { display: flex; align-items: center; gap: 0.4rem; font-size: 0.875rem; color: var(--text2); cursor: pointer; }
+.mineLabel input { width: auto; }
+
+.board {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  align-items: flex-start;
+  padding-bottom: 1rem;
+}
+.column {
+  min-width: 230px;
+  max-width: 280px;
+  flex: 1;
+  background: var(--bg2);
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.colHeader {
+  padding: 0.6rem 0.9rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+}
+.colCount { background: var(--bg3); border-radius: 999px; padding: 0 0.45rem; font-size: 0.75rem; }
+.colUrgent .colHeader { border-top: 3px solid var(--red); }
+.colPTI .colHeader { border-top: 3px solid var(--yellow); }
+.colMonthly .colHeader { border-top: 3px solid var(--accent); }
+.colDone .colHeader { border-top: 3px solid var(--green); opacity: 0.8; }
+.colNormal .colHeader { border-top: 3px solid var(--border); }
+.colCards { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.6rem; }
+.empty { font-size: 0.8rem; color: var(--text2); text-align: center; padding: 0.5rem; }
+
+.card {
+  background: var(--bg3);
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  padding: 0.65rem 0.75rem;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.card:hover { border-color: var(--accent); background: #1e2a40; }
+.cardUrgent { border-left: 3px solid var(--red); }
+.cardNum { font-size: 0.72rem; color: var(--text2); margin-bottom: 0.2rem; }
+.cardTitle { font-size: 0.875rem; font-weight: 600; margin-bottom: 0.3rem; line-height: 1.3; }
+.cardMeta { font-size: 0.75rem; color: var(--text2); margin-bottom: 0.25rem; }
+.cardUpdate { font-size: 0.75rem; color: var(--text2); margin-bottom: 0.3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cardFooter { display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; }
+.assignee { font-weight: 600; }
+.time { color: var(--text2); }
+
+/* Modal */
+.overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 200;
+  display: flex; align-items: center; justify-content: center;
+}
+.modal {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: 12px;
+  padding: 1.5rem; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto;
+}
+.modalTitle { font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem; }
+.form { display: flex; flex-direction: column; gap: 0.75rem; }
+.form label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; color: var(--text2); }
+.row { display: flex; gap: 0.75rem; }
+.row label { flex: 1; }
+.checkLabel { flex-direction: row !important; align-items: center; gap: 0.4rem; color: var(--text) !important; cursor: pointer; }
+.checkLabel input { width: auto !important; }
+.formBtns { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem; }
+
+/* Drawer */
+.drawer {
+  position: fixed; right: 0; top: 0; bottom: 0;
+  width: 100%; max-width: 480px;
+  background: var(--bg2); border-left: 1px solid var(--border);
+  padding: 1.25rem; overflow-y: auto; z-index: 300;
+}
+.drawerHeader { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+.drawerNum { font-size: 0.8rem; color: var(--text2); }
+.closeX { background: none; border: none; color: var(--text2); font-size: 1.1rem; cursor: pointer; }
+.drawerTitle { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; }
+.drawerMeta { display: flex; gap: 0.75rem; font-size: 0.8rem; color: var(--text2); margin-bottom: 0.5rem; flex-wrap: wrap; }
+.drawerTags { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+.tagUrgent { background: rgba(240,90,90,.2); color: var(--red); border-radius: 4px; padding: 0.15rem 0.5rem; font-size: 0.75rem; font-weight: 600; }
+.tagPTI { background: rgba(255,201,60,.15); color: var(--yellow); border-radius: 4px; padding: 0.15rem 0.5rem; font-size: 0.75rem; font-weight: 600; }
+.tagMonthly { background: rgba(91,156,255,.15); color: var(--accent); border-radius: 4px; padding: 0.15rem 0.5rem; font-size: 0.75rem; font-weight: 600; }
+.tagAssignee { font-size: 0.75rem; font-weight: 600; }
+.drawerActions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.addUpdate { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem; }
+.updatesList { display: flex; flex-direction: column; gap: 0.5rem; }
+.updateItem { background: var(--bg3); border-radius: 7px; padding: 0.6rem 0.75rem; }
+.updateMeta { display: flex; gap: 0.5rem; align-items: center; font-size: 0.75rem; margin-bottom: 0.3rem; }
+.updateKind { color: var(--text2); font-size: 0.7rem; margin-left: auto; }
+.updateText { font-size: 0.85rem; white-space: pre-wrap; }
+
+/* Checklist */
+.checkItem { background: var(--bg3); border-radius: 7px; padding: 0.6rem 0.75rem; }
+.checkLabel2 { font-size: 0.85rem; margin-bottom: 0.4rem; }
+.checkBtns { display: flex; gap: 0.5rem; }
+.checkBtn { background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; padding: 0.3rem 0.75rem; font-size: 0.8rem; color: var(--text2); }
+.checkBtnActive { background: var(--accent); color: white; border-color: var(--accent); }
+
+/* Buttons */
+.btnPrimary { background: var(--accent); color: white; border: none; border-radius: 7px; padding: 0.4rem 0.9rem; font-weight: 600; font-size: 0.875rem; }
+.btnPrimary:hover { background: #4a8ff0; }
+.btnPrimary:disabled { opacity: 0.5; cursor: not-allowed; }
+.btnSecondary { background: var(--bg3); border: 1px solid var(--border); border-radius: 7px; padding: 0.4rem 0.9rem; color: var(--text); font-size: 0.875rem; }
+.btnSecondary:hover { background: var(--border); }
+.btnDanger { background: rgba(240,90,90,.15); border: 1px solid rgba(240,90,90,.3); border-radius: 7px; padding: 0.4rem 0.9rem; color: var(--red); font-size: 0.875rem; }
+.btnDanger:hover { background: rgba(240,90,90,.25); }
+.btnSmall { background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; padding: 0.3rem 0.6rem; font-size: 0.8rem; color: var(--text2); }
+.btnSmall:hover { background: var(--border); color: var(--text); }
+.err { color: var(--red); font-size: 0.8rem; }

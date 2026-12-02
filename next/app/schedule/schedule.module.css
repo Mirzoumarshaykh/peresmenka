@@ -1,0 +1,12 @@
+.pageTitle { font-size: 1.25rem; font-weight: 700; margin-bottom: 0.25rem; }
+.tz { font-size: 0.8rem; color: var(--text2); margin-bottom: 1.25rem; }
+.table { overflow-x: auto; }
+.headerRow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5rem; margin-bottom: 0.5rem; }
+.bodyRow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5rem; }
+.dayHeader { font-weight: 700; font-size: 0.85rem; color: var(--text2); text-align: center; padding: 0.4rem; }
+.dayCol { display: flex; flex-direction: column; gap: 0.4rem; }
+.slot { background: var(--bg2); border: 1px solid var(--border); border-left: 3px solid; border-radius: 7px; padding: 0.5rem 0.6rem; display: flex; flex-direction: column; gap: 0.15rem; }
+.slotName { font-size: 0.85rem; font-weight: 600; }
+.slotTime { font-size: 0.75rem; color: var(--text2); }
+.slotLabel { font-size: 0.72rem; color: var(--text2); }
+.empty { font-size: 0.8rem; color: var(--text2); display: block; text-align: center; padding: 0.5rem; }
