@@ -1955,7 +1955,7 @@ function renderUnits(full) {
   if (S.unitCardId && !full && document.getElementById("unitDrawerOverlay")) return;
   const comps = {}; S.companies.forEach(c => { comps[c.id] = c; });
   const all = S.units.slice().map(u => ({ u, c: comps[u.companyId] })).filter(x => x.c);
-  all.sort((a, b) => a.c.name.localeCompare(b.c.name, "ru") || a.u.number.localeCompare(b.u.number, "ru"));
+  all.sort((a, b) => (a.c.name === "Other") - (b.c.name === "Other") || a.c.name.localeCompare(b.c.name, "ru") || a.u.number.localeCompare(b.u.number, "ru"));
   const ownLabels = { own: "Оператор-владелец", rent: "Аренда/Лизинг", comp: "Компания" };
 
   const open = u => { S.unitCardId = u.id; try { history.replaceState({}, "", "/units/" + slugify(u.number)); } catch (err) {} const c = comps[u.companyId]; if (c) openUnitDrawer(c, u); };
@@ -1987,7 +1987,7 @@ function renderUnits(full) {
   const statsRow = h("div", { style: "display:flex;gap:22px;flex-wrap:wrap;justify-content:flex-end" });
 
   // Таблица
-  const COLS = ["Юнит №", "Гос. номер", "Марка / Год", "Оператор", "Владение", "Статус", ""];
+  const COLS = ["Юнит №", "Гос. номер", "Марка / Год", "Оператор", "Владение", "Annual Inspection", "Статус", ""];
   const thead = h("tr", null, COLS.map((c, i) => h("th", {
     style: "text-align:" + (i === COLS.length - 1 ? "right" : "left") + ";padding:8px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;white-space:nowrap;border-bottom:1px solid var(--line,#2a2a2a)" , text: c })));
   const tbody = h("tbody");
@@ -1999,6 +1999,26 @@ function renderUnits(full) {
     h("b", { style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap", text: top || "—" }),
     bottom ? h("span", { class: "mono muted", style: "font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap", text: bottom }) : null);
 
+  const fmtD = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ""); return m ? m[3] + "." + m[2] + "." + m[1] : (v || ""); };
+  // Annual Inspection: для трака — annInsp, для трейлера — trailerAnn (с фолбэком). Подсветка по сроку истечения.
+  const annCellFor = u => {
+    const info = u.info || {};
+    const raw = (u.kind === "trailer" ? (info.trailerAnn || info.annInsp) : (info.annInsp || info.trailerAnn)) || "";
+    if (!raw) return h("span", { class: "mono muted", style: "font-size:12px", text: "—" });
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+    let color = "var(--fg)", sub = "";
+    if (m) {
+      const exp = new Date(+m[1], +m[2] - 1, +m[3]);
+      const days = Math.ceil((exp - new Date()) / 86400000);
+      if (days < 0) { color = "var(--danger,#e06c6c)"; sub = "просрочен"; }
+      else if (days <= 30) { color = "var(--amber,#e0b36c)"; sub = "через " + days + " дн."; }
+      else { color = "var(--sage,#8fb98f)"; }
+    }
+    return h("div", { style: "display:flex;flex-direction:column;gap:2px;min-width:0" },
+      h("span", { class: "mono", style: "font-size:13px;font-weight:600;color:" + color, text: fmtD(raw) }),
+      sub ? h("span", { class: "mono", style: "font-size:10px;color:" + color, text: sub }) : null);
+  };
+
   const tr = (c, u) => {
     const info = u.info || {};
     const r = h("tr", { style: "cursor:pointer", onclick: e => { if (e.target.closest("button")) return; open(u); } });
@@ -2008,6 +2028,7 @@ function renderUnits(full) {
       cell(h("span", { style: "font-size:13px", text: info.make || "—" })),
       cell(two(c.name, u.driver || "")),
       cell(h("span", { class: "mono muted", style: "font-size:12px", text: ownLabels[u.ownership] || u.ownership || "—" })),
+      cell(annCellFor(u), "white-space:nowrap"),
       cell(h("span", { class: "tag " + (u.status === "active" ? "ok" : ""), text: u.status === "active" ? "активен" : "неактивен" })),
       cell(h("button", { class: "btn sm ghost", type: "button", text: "Детали ›", onclick: e => { e.stopPropagation(); open(u); } }), "text-align:right;white-space:nowrap"));
     return r;
@@ -2061,7 +2082,7 @@ const OIL_INTERVAL = 30000;
 function renderOil() {
   const comps = {}; S.companies.forEach(c => { comps[c.id] = c; });
   const all = S.units.filter(u => u.kind !== "trailer" && u.ownership === "comp").map(u => ({ u, c: comps[u.companyId] })).filter(x => x.c);
-  all.sort((a, b) => a.c.name.localeCompare(b.c.name, "ru") || a.u.number.localeCompare(b.u.number, "ru"));
+  all.sort((a, b) => (a.c.name === "Other") - (b.c.name === "Other") || a.c.name.localeCompare(b.c.name, "ru") || a.u.number.localeCompare(b.u.number, "ru"));
   const fmt = n => (n || n === 0) ? Number(n).toLocaleString("ru-RU") : "—";
 
   const count = h("sup", { text: "0" });
@@ -2560,8 +2581,8 @@ function openUnitDrawer(company, u) {
   }
 
   const tabBody = h("div");
-  const TABS = [["general", "Общее"], ["oil", "Замены масла"], ["photos", "Фото"], ["docs", "Документы"]];
-  let active = ["general", "oil", "photos", "docs"].includes(S.unitTab) ? S.unitTab : "general";
+  const isTruck = u.kind === "truck"; const TABS = [["general", "Общее"], ...(isTruck ? [["oil", "Замены масла"]] : []), ["photos", "Фото"], ["docs", "Документы"]];
+  let active = (isTruck ? ["general", "oil", "photos", "docs"] : ["general", "photos", "docs"]).includes(S.unitTab) && (S.unitTab !== "oil" || isTruck) ? S.unitTab : "general";
   const tabBtns = {};
   const renderTab = () => {
     S.unitTab = active;
