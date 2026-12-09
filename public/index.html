@@ -2003,7 +2003,7 @@ function renderUnits(full) {
   // Annual Inspection: для трака — annInsp, для трейлера — trailerAnn (с фолбэком). Подсветка по сроку истечения.
   const annCellFor = u => {
     const info = u.info || {};
-    const raw = (u.kind === "trailer" ? (info.trailerAnn || info.annInsp) : (info.annInsp || info.trailerAnn)) || "";
+    const raw = info.annInsp || info.trailerAnn || "";
     if (!raw) return h("span", { class: "mono muted", style: "font-size:12px", text: "—" });
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
     let color = "var(--fg)", sub = "";
@@ -2431,7 +2431,7 @@ function openPerms(user) {
 
 function openUnitDrawer(company, u) {
   const prev = document.getElementById("unitDrawerOverlay"); if (prev) prev.remove();
-  const FIELDS = [["driver", "Водитель"], ["vin", "VIN"], ["make", "Марка"], ["year", "Год"], ["fuelType", "Тип топлива"], ["plate", "Гос. номер"], ["inService", "Дата ввода"], ["grossWeight", "Полная масса"], ["axles", "Число осей"], ["unladenWeight", "Снаряж. масса"], ["color", "Цвет"], ["purchaseType", "Тип покупки"], ["equipProvider", "Поставщик"], ["ifta", "Вкл. в IFTA"], ["iftaSticker", "IFTA Стикер №"], ["hutSticker", "HUT Стикер №"], ["tolls", "Платн. дороги/PrePass"], ["notes", "Заметки"], ["annInsp", "ANN INSP"], ["curMileage", "Тек. пробег"], ["trailerAnn", "Trailer ANN"], ["pti", "PTI"]];
+  const FIELDS = [["driver", "Водитель"], ["vin", "VIN"], ["make", "Марка"], ["year", "Год"], ["fuelType", "Тип топлива"], ["plate", "Гос. номер"], ["inService", "Дата ввода"], ["grossWeight", "Полная масса"], ["axles", "Число осей"], ["unladenWeight", "Снаряж. масса"], ["color", "Цвет"], ["purchaseType", "Тип покупки"], ["equipProvider", "Поставщик"], ["ifta", "Вкл. в IFTA"], ["iftaSticker", "IFTA Стикер №"], ["hutSticker", "HUT Стикер №"], ["tolls", "Платн. дороги/PrePass"], ["notes", "Заметки"], ["annInsp", "ANN INSP"], ["curMileage", "Тек. пробег"], ["pti", "PTI"]];
   const OIL_FIELDS = [["nextOil", "След. замена"], ["nextDue", "Следующий срок"], ["lastPmDate", "Дата посл. ТО"], ["lastPmMileage", "Пробег посл. ТО"]];
   const PTI_OPTS = ["", "Done", "N/A", "Asked", "At home", "At UGL"];
   const DATEK = { annInsp: 1, lastPmDate: 1, trailerAnn: 1, inService: 1 };
