@@ -1987,7 +1987,7 @@ function renderUnits(full) {
   const statsRow = h("div", { style: "display:flex;gap:22px;flex-wrap:wrap;justify-content:flex-end" });
 
   // Таблица
-  const COLS = ["Юнит №", "Гос. номер", "Марка / Год", "Оператор", "Владение", "Annual Inspection", "Статус", ""];
+  const COLS = ["Юнит №", "Гос. номер", "Марка / Год", "Оператор", "Владение", "Годовой техосмотр", "Статус", ""];
   const thead = h("tr", null, COLS.map((c, i) => h("th", {
     style: "text-align:" + (i === COLS.length - 1 ? "right" : "left") + ";padding:8px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;white-space:nowrap;border-bottom:1px solid var(--line,#2a2a2a)" , text: c })));
   const tbody = h("tbody");
