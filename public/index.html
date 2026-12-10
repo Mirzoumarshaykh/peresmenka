@@ -1994,7 +1994,7 @@ function renderUnits(full) {
   const table = h("table", { style: "width:100%;border-collapse:collapse;min-width:720px" }, h("thead", null, thead), tbody);
   const tableWrap = h("div", { style: "overflow-x:auto;border:1px solid var(--line,#2a2a2a);border-radius:14px" }, table);
 
-  const cell = (child, extra) => h("td", { style: "padding:11px 12px;vertical-align:middle;border-bottom:1px solid color-mix(in srgb,var(--line,#2a2a2a) 60%,transparent);" + (extra || "") }, child);
+  const cell = (child, extra) => h("td", { style: "padding:11px 12px;vertical-align:middle;text-align:left;border-bottom:1px solid color-mix(in srgb,var(--line,#2a2a2a) 60%,transparent);" + (extra || "") }, child);
   const two = (top, bottom) => h("div", { style: "display:flex;flex-direction:column;gap:2px;min-width:0" },
     h("b", { style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap", text: top || "—" }),
     bottom ? h("span", { class: "mono muted", style: "font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap", text: bottom }) : null);
