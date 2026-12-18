@@ -787,19 +787,22 @@ route('GET', '/api/shops/near', AUTH, async (ctx) => {
     'nwr' + A + '[amenity=vehicle_inspection];' +
     'nwr' + A + '[shop~"car_repair|truck_repair"]["name"~"truck|diesel|trailer|fleet|semi|big rig",i];' +
     ');out center tags 80;';
-  const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.openstreetmap.fr/api/interpreter'];
-  let data = null;
+  const OVERPASS = ['https://overpass.openstreetmap.fr/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+  let data = null, gotAny = false;
   for (const ep of OVERPASS) {
     try {
-      const r = await fetch(ep, { method: 'POST', headers: SHOP_HEADERS, body: 'data=' + encodeURIComponent(q) });
+      const r = await fetch(ep, { method: 'POST', headers: SHOP_HEADERS, body: 'data=' + encodeURIComponent(q), signal: AbortSignal.timeout(12000) });
       if (!r.ok) continue;
       const txt = await r.text();
       if (txt[0] !== '{') continue;
-      data = JSON.parse(txt);
-      break;
-    } catch (e) { /* пробуем следующее зеркало */ }
+      const d = JSON.parse(txt);
+      gotAny = true;
+      if (d.elements && d.elements.length) { data = d; break; }
+      if (!data) data = d; // валидный пустой ответ запомним как запасной
+    } catch (e) { /* таймаут/сбой — пробуем следующее зеркало */ }
   }
-  if (!data) throw new HttpError(502, 'Сервис поиска шопов сейчас занят, попробуйте ещё раз через минуту.');
+  if (!data && !gotAny) throw new HttpError(502, 'Сервис поиска шопов сейчас занят, попробуйте ещё раз через минуту.');
+  if (!data) data = { elements: [] };
   const R = 6371000, toR = d => d * Math.PI / 180;
   const dist = (la, lo) => { const dLa = toR(la - lat), dLo = toR(lo - lon); const a = Math.sin(dLa / 2) ** 2 + Math.cos(toR(lat)) * Math.cos(toR(la)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(a)); };
   const seen = new Set(), out = [];
