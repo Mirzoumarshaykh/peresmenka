@@ -293,7 +293,7 @@
     "дня": "days",
     "до конца смены": "until the end of the shift",
     "до начала смены": "until the shift starts",
-    "документы.": "documents.",
+    "документы.": "documents.", "документы": "documents",
     "доп. время": "extra time",
     "доп. время.": "extra time.",
     "есть дыры в покрытии": "there are coverage gaps",
@@ -627,7 +627,7 @@
 
   var keys = Object.keys(MAP).sort(function (a, b) { return b.length - a.length; });
   function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
-  var RE = new RegExp("(?<![А-Яа-яЁё])(" + keys.map(esc).join("|") + ")", "g");
+  var RE = new RegExp("(?<![А-Яа-яЁё])(" + keys.map(esc).join("|") + ")(?![А-Яа-яЁё])", "g");
 
   function tr(s) {
     if (!/[А-Яа-яЁё]/.test(s)) return s;
