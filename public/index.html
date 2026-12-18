@@ -2109,7 +2109,8 @@ function renderShops() {
 
   if (shopMap) { try { shopMap.remove(); } catch (e) {} shopMap = null; }
   shopMap = L.map("shopMap", { scrollWheelZoom: true }).setView([39.5, -98.35], 4);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 20, subdomains: "abcd", attribution: "© OpenStreetMap © CARTO" }).addTo(shopMap);
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "© Esri" }).addTo(shopMap);
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, opacity: 0.9 }).addTo(shopMap);
   shopLayer = L.layerGroup().addTo(shopMap);
   setTimeout(() => { try { shopMap.invalidateSize(); } catch (e) {} }, 200);
 
