@@ -763,6 +763,51 @@ route('PATCH', '/api/units/:id', WRITE, (ctx) => {
 });
 route('DELETE', '/api/units/:id', PERM('unitDelete'), (ctx) => { delete db.units[ctx.params.id]; commit(); return { ok: true }; });
 
+// ===== Поиск ремонтных шопов (truck/trailer) — бесплатно через OSM (Nominatim + Overpass) =====
+const SHOP_HEADERS = { 'User-Agent': 'PeresmenkaTMS/1.0 fleet-repair-finder (mirzokli4ev@gmail.com)' };
+route('GET', '/api/shops/geocode', AUTH, async (ctx) => {
+  const q = str(ctx.query.get('q'), 200);
+  if (!q) bad('Укажите адрес или город.');
+  const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=us&q=' + encodeURIComponent(q);
+  let arr;
+  try { const r = await fetch(url, { headers: SHOP_HEADERS }); if (!r.ok) throw 0; arr = await r.json(); }
+  catch (e) { throw new HttpError(502, 'Геокодер недоступен, попробуйте ещё раз.'); }
+  return { results: (arr || []).map(x => ({ label: x.display_name, lat: +x.lat, lon: +x.lon })) };
+});
+route('GET', '/api/shops/near', AUTH, async (ctx) => {
+  const lat = +ctx.query.get('lat'), lon = +ctx.query.get('lon');
+  if (!isFinite(lat) || !isFinite(lon)) bad('Нет координат.');
+  const radius = Math.min(Math.max(parseInt(ctx.query.get('radius'), 10) || 40000, 2000), 160000);
+  const A = '(around:' + radius + ',' + lat + ',' + lon + ')';
+  const q = '[out:json][timeout:25];(' +
+    'nwr' + A + '[shop=truck_repair];' +
+    'nwr' + A + '[shop=car_repair][hgv=yes];' +
+    'nwr' + A + '[shop=car_repair]["service:vehicle:truck_repair"=yes];' +
+    'nwr' + A + '[shop=tyres][hgv=yes];' +
+    'nwr' + A + '[amenity=vehicle_inspection];' +
+    'nwr' + A + '[shop~"car_repair|truck_repair"]["name"~"truck|diesel|trailer|fleet|semi|big rig",i];' +
+    ');out center tags 80;';
+  let data;
+  try { const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', headers: SHOP_HEADERS, body: 'data=' + encodeURIComponent(q) }); if (!r.ok) throw 0; data = await r.json(); }
+  catch (e) { throw new HttpError(502, 'Поиск шопов недоступен, попробуйте ещё раз.'); }
+  const R = 6371000, toR = d => d * Math.PI / 180;
+  const dist = (la, lo) => { const dLa = toR(la - lat), dLo = toR(lo - lon); const a = Math.sin(dLa / 2) ** 2 + Math.cos(toR(lat)) * Math.cos(toR(la)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(a)); };
+  const seen = new Set(), out = [];
+  for (const el of (data.elements || [])) {
+    const la = el.lat != null ? el.lat : (el.center && el.center.lat);
+    const lo = el.lon != null ? el.lon : (el.center && el.center.lon);
+    if (la == null || lo == null) continue;
+    const t = el.tags || {};
+    const name = t.name || t.operator || 'Без названия';
+    const key = name + '|' + la.toFixed(4) + '|' + lo.toFixed(4);
+    if (seen.has(key)) continue; seen.add(key);
+    const addr = [t['addr:housenumber'], t['addr:street'], t['addr:city'], t['addr:state'], t['addr:postcode']].filter(Boolean).join(', ');
+    out.push({ name, lat: la, lon: lo, dist: Math.round(dist(la, lo)), phone: t.phone || t['contact:phone'] || '', addr, website: t.website || t['contact:website'] || '', hours: t.opening_hours || '', kind: t.shop || t.amenity || '' });
+  }
+  out.sort((a, b) => a.dist - b.dist);
+  return { shops: out.slice(0, 60) };
+});
+
 // Документы юнита: загрузка файла (PDF/картинка) и удаление.
 route('POST', '/api/units/:id/docs', WRITE, (ctx) => {
   const u = db.units[ctx.params.id];
