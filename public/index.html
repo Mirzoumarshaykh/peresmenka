@@ -16,8 +16,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Onest:wght@400;500;600;700&family=Rubik:wght@600;700;800;900&display=swap">
-<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
-<script src="/vendor/leaflet/leaflet.js"></script>
 <style>
 /* Layout: sticky top bar → giant lowercase section words → board (open | done), shift, schedule (09→09 ET timeline), points */
 :root{
@@ -519,7 +517,6 @@ details summary{cursor:pointer;font-weight:600;color:var(--muted);padding-block:
       <button role="tab" data-view="companies">документы</button>
       <button role="tab" data-view="units">units</button>
       <button role="tab" data-view="oil">oil change</button>
-      <button role="tab" data-view="shops">шопы</button>
     </nav>
     <div class="top-right">
       <span class="conn" id="conn" hidden>нет связи</span>
@@ -550,7 +547,7 @@ const TYPES = ["Road service","Tires","Tow","PM / service","Shop / dealer","DOT 
 const MONTHS = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
 const DAYS = ["Понедельник","Вторник","Среда","Четверг","Пятница","Суббота","Воскресенье"];
 const DAYS_SHORT = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
-const VIEWS = ["board","tasks","schedule","score","games","companies","units","oil","shops"];
+const VIEWS = ["board","tasks","schedule","score","games","companies","units","oil"];
 
 /* ===== state ===== */
 const now0 = new Date();
@@ -1135,7 +1132,6 @@ function renderView(full) {
   else if (S.view === "companies") renderCompanies();
   else if (S.view === "units") renderUnits(full);
   else if (S.view === "oil") renderOil();
-  else if (S.view === "shops") renderShops();
   else renderScore();
 }
 let pending = false;
@@ -2083,90 +2079,6 @@ function renderUnits(full) {
 
 // ===== Oil Change: обзор замены масла по тракам =====
 const OIL_INTERVAL = 30000;
-let shopMap = null, shopLayer = null;
-function renderShops() {
-  const main = $("#main");
-  const addrIn = h("input", { class: "inp", type: "text", placeholder: "Адрес или город поломки (напр. Chicago, IL)", style: "flex:1;min-width:200px",
-    onkeydown: e => { if (e.key === "Enter") go.click(); } });
-  const radSel = h("select", { class: "inp", style: "max-width:150px" },
-    h("option", { value: "25000", text: "25 км" }), h("option", { value: "40000", text: "40 км", selected: true }),
-    h("option", { value: "80000", text: "80 км" }), h("option", { value: "160000", text: "160 км" }));
-  const typeSel = h("select", { class: "inp", style: "max-width:170px" },
-    h("option", { value: "all", text: "Все шопы", selected: true }),
-    h("option", { value: "truck_repair", text: "Ремонт траков" }),
-    h("option", { value: "tyres", text: "Шины" }),
-    h("option", { value: "vehicle_inspection", text: "Инспекция/DOT" }));
-  const go = h("button", { class: "btn primary", type: "button", text: "Найти шопы" });
-  const listBox = h("div", { style: "display:flex;flex-direction:column;gap:10px" });
-  const mapDiv = h("div", { id: "shopMap", style: "height:440px;border-radius:12px;overflow:hidden;border:1px solid var(--line,#2a2a2a)" });
-  const statusLine = h("div", { class: "note", style: "margin:4px 0", text: "Введи адрес или город, где встал трак — покажу ближайшие ремонтные шопы." });
-
-  main.replaceChildren(
-    h("div", { class: "score-head" }, h("h2", { class: "big" }, "шопы.")),
-    h("div", { class: "row", style: "gap:8px;flex-wrap:wrap;margin:10px 0 4px" }, addrIn, radSel, typeSel, go),
-    statusLine,
-    h("div", { style: "display:grid;grid-template-columns:1fr;gap:14px" }, mapDiv, listBox));
-
-  if (shopMap) { try { shopMap.remove(); } catch (e) {} shopMap = null; }
-  shopMap = L.map("shopMap", { scrollWheelZoom: true }).setView([39.5, -98.35], 4);
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "© Esri" }).addTo(shopMap);
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, opacity: 0.9 }).addTo(shopMap);
-  shopLayer = L.layerGroup().addTo(shopMap);
-  setTimeout(() => { try { shopMap.invalidateSize(); } catch (e) {} }, 200);
-
-  const km = m => (m / 1000).toFixed(m < 10000 ? 1 : 0) + " км";
-  const gmaps = (la, lo) => "https://www.google.com/maps/dir/?api=1&destination=" + la + "," + lo;
-
-  function draw(center, shops) {
-    shopLayer.clearLayers();
-    L.circleMarker([center.lat, center.lon], { radius: 9, color: "#2f81f7", fillColor: "#2f81f7", fillOpacity: .9, weight: 2 })
-      .addTo(shopLayer).bindPopup("Место поломки");
-    const pts = [[center.lat, center.lon]];
-    shops.forEach((s, i) => {
-      pts.push([s.lat, s.lon]);
-      L.circleMarker([s.lat, s.lon], { radius: 7, color: "#3fb950", fillColor: "#3fb950", fillOpacity: .85, weight: 2 })
-        .addTo(shopLayer).bindPopup("<b>" + (i + 1) + ". " + s.name + "</b><br>" + (s.addr || "") + "<br>" + km(s.dist) + (s.phone ? "<br>" + s.phone : ""));
-    });
-    try { shopMap.fitBounds(pts, { padding: [40, 40], maxZoom: 12 }); } catch (e) {}
-  }
-  function renderList(center, shops) {
-    listBox.replaceChildren();
-    if (!shops.length) { listBox.append(h("p", { class: "note", text: "Рядом шопов не нашлось. Увеличь радиус или измени точку." })); return; }
-    shops.forEach((s, i) => {
-      const row = h("div", { style: "border:1px solid var(--line,#2a2a2a);border-radius:10px;padding:11px 13px;background:var(--panel,#141414)" },
-        h("div", { style: "display:flex;gap:8px;align-items:baseline;flex-wrap:wrap" },
-          h("b", { text: (i + 1) + ". " + s.name }),
-          h("span", { class: "mono muted", style: "margin-left:auto", text: km(s.dist) })),
-        s.addr ? h("div", { class: "mono muted", style: "font-size:13px;margin-top:3px", text: s.addr }) : null,
-        s.hours ? h("div", { class: "mono muted", style: "font-size:12px;margin-top:2px", text: "⏰ " + s.hours }) : null,
-        h("div", { class: "row", style: "gap:8px;margin-top:8px;flex-wrap:wrap" },
-          s.phone ? h("a", { class: "btn sm", href: "tel:" + s.phone, text: "📞 " + s.phone }) : null,
-          h("a", { class: "btn sm ghost", href: gmaps(s.lat, s.lon), target: "_blank", rel: "noopener", text: "Маршрут" }),
-          s.website ? h("a", { class: "btn sm ghost", href: s.website, target: "_blank", rel: "noopener", text: "Сайт" }) : null));
-      listBox.append(row);
-    });
-  }
-
-  go.addEventListener("click", () => busy(go, async () => {
-    const q = addrIn.value.trim();
-    if (!q) { toast("Укажи адрес или город."); return; }
-    statusLine.textContent = "Ищу место…";
-    let geo;
-    try { geo = await api("GET", "/shops/geocode?q=" + encodeURIComponent(q)); }
-    catch (e) { statusLine.textContent = e.message || "Ошибка геокодера."; return; }
-    if (!geo.results || !geo.results.length) { statusLine.textContent = "Не нашёл такое место. Уточни адрес."; return; }
-    const c = geo.results[0];
-    statusLine.textContent = "Ищу шопы рядом с: " + c.label;
-    let res;
-    try { res = await api("GET", "/shops/near?lat=" + c.lat + "&lon=" + c.lon + "&radius=" + radSel.value); }
-    catch (e) { statusLine.textContent = e.message || "Ошибка поиска шопов."; return; }
-    let shops = res.shops || [];
-    const ft = typeSel.value;
-    if (ft !== "all") shops = shops.filter(s => ft === "tyres" ? s.kind === "tyres" : ft === "vehicle_inspection" ? s.kind === "vehicle_inspection" : (s.kind === "truck_repair" || s.kind === "car_repair"));
-    statusLine.textContent = "Найдено шопов: " + shops.length + " рядом с " + c.label;
-    draw(c, shops); renderList(c, shops);
-  }));
-}
 function renderOil() {
   const comps = {}; S.companies.forEach(c => { comps[c.id] = c; });
   const all = S.units.filter(u => u.kind !== "trailer" && u.ownership === "comp").map(u => ({ u, c: comps[u.companyId] })).filter(x => x.c);
