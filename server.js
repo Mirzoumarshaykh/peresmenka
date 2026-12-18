@@ -711,6 +711,17 @@ route('POST', '/api/units', WRITE, (ctx) => {
   const kind = b.kind === 'trailer' ? 'trailer' : 'truck';
   const number = str(b.number, 40);
   if (!number) bad('Укажите номер юнита.');
+  const vin = str((b.info || {}).vin, 120);
+  const plate = str((b.info || {}).plate, 120);
+  if (!vin) bad('Укажите VIN.');
+  if (!plate) bad('Укажите Plate (гос. номер).');
+  const normUnit = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const nvin = normUnit(vin), nplate = normUnit(plate);
+  for (const ex of Object.values(db.units)) {
+    const ei = ex.info || {};
+    if (nvin && normUnit(ei.vin) === nvin) bad('Юнит с таким VIN уже существует (№ ' + ex.number + ').');
+    if (nplate && normUnit(ei.plate) === nplate) bad('Юнит с таким Plate уже существует (№ ' + ex.number + ').');
+  }
   const status = b.status === 'inactive' ? 'inactive' : 'active';
   const ownership = ['own', 'rent', 'comp'].includes(b.ownership) ? b.ownership : classifyOwnership(number);
   const driver = str(b.driver, 80);
@@ -731,6 +742,15 @@ route('PATCH', '/api/units/:id', WRITE, (ctx) => {
   if (b.status === 'active' || b.status === 'inactive') u.status = b.status;
   if (b.driver != null) u.driver = str(b.driver, 80);
   if (b.info && typeof b.info === 'object') {
+    const normUnit = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const nvin = b.info.vin != null ? normUnit(str(b.info.vin, 120)) : null;
+    const nplate = b.info.plate != null ? normUnit(str(b.info.plate, 120)) : null;
+    for (const ex of Object.values(db.units)) {
+      if (ex.id === u.id) continue;
+      const ei = ex.info || {};
+      if (nvin && normUnit(ei.vin) === nvin) bad('Юнит с таким VIN уже существует (№ ' + ex.number + ').');
+      if (nplate && normUnit(ei.plate) === nplate) bad('Юнит с таким Plate уже существует (№ ' + ex.number + ').');
+    }
     u.info = u.info || {};
     for (const k of UNIT_INFO_KEYS) if (b.info[k] != null) u.info[k] = str(b.info[k], k === 'notes' ? 2000 : 120);
   }

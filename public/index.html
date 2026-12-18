@@ -2295,12 +2295,14 @@ function renderCompanyDetail(company) {
         const shown = S.statusTab === "inactive" ? inactive : active;
         let addBox = null;
         if (hasPerm("companies")) {
-          const numIn = h("input", { class: "inp", type: "text", placeholder: "Номер юнита", maxlength: "40", style: "flex:1;min-width:120px",
+          const numIn = h("input", { class: "inp", type: "text", placeholder: "Номер юнита", maxlength: "40", style: "flex:1;min-width:110px",
             onkeydown: e => { if (e.key === "Enter") addU.click(); } });
-          const drvIn = h("input", { class: "inp", type: "text", placeholder: "Водитель (необяз.)", maxlength: "80", style: "flex:1;min-width:120px" });
+          const vinIn = h("input", { class: "inp", type: "text", placeholder: "VIN", maxlength: "120", style: "flex:1;min-width:110px" });
+          const plateIn = h("input", { class: "inp", type: "text", placeholder: "Гос. номер (Plate)", maxlength: "120", style: "flex:1;min-width:110px" });
+          const drvIn = h("input", { class: "inp", type: "text", placeholder: "Водитель (необяз.)", maxlength: "80", style: "flex:1;min-width:110px" });
           var addU = h("button", { class: "btn primary", type: "button", text: "+ добавить",
-            onclick: () => { const n = numIn.value.trim(); if (!n) { toast("Укажите номер юнита."); return; } busy(addU, async () => { await act(() => api("POST", "/units", { companyId: company.id, kind: S.companyTab, number: n, driver: drvIn.value, status: S.statusTab, ownership: S.ownTab }), (S.companyTab === "truck" ? "Трак" : "Трейлер") + " добавлен", "ok"); numIn.value = ""; drvIn.value = ""; }); } });
-          addBox = h("div", { class: "row", style: "gap:8px;margin:16px 0 0;flex-wrap:wrap" }, numIn, drvIn, addU);
+            onclick: () => { const n = numIn.value.trim(); if (!n) { toast("Укажите номер юнита."); return; } if (!vinIn.value.trim()) { toast("Укажите VIN."); return; } if (!plateIn.value.trim()) { toast("Укажите гос. номер (Plate)."); return; } busy(addU, async () => { await act(() => api("POST", "/units", { companyId: company.id, kind: S.companyTab, number: n, driver: drvIn.value, status: S.statusTab, ownership: S.ownTab, info: { vin: vinIn.value.trim(), plate: plateIn.value.trim() } }), (S.companyTab === "truck" ? "Трак" : "Трейлер") + " добавлен", "ok"); numIn.value = ""; vinIn.value = ""; plateIn.value = ""; drvIn.value = ""; }); } });
+          addBox = h("div", { class: "row", style: "gap:8px;margin:16px 0 0;flex-wrap:wrap" }, numIn, vinIn, plateIn, drvIn, addU);
         }
         body = [
           crumb([kindLabel, ownLabels[S.ownTab], S.statusTab === "inactive" ? "Неактивные" : "Активные"], () => { S.statusTab = null; renderCompanyDetail(company); }),
@@ -2689,6 +2691,8 @@ function openAddUnit(preCompanyId) {
     if (!companyId) { toast("Выбери компанию (Оператор)."); return; }
     const number = numIn.value.trim();
     if (!number) { toast("Укажи Юнит №."); return; }
+    if (!vinIn.value.trim()) { toast("Укажи VIN #."); return; }
+    if (!plateIn.value.trim()) { toast("Укажи Гос. номер #."); return; }
     const info = {
       vin: vinIn.value.trim(), make: makeIn.value.trim(), year: yearIn.value.trim(), fuelType: fuelSel.value,
       state: stateIn.value.trim(), country, grossWeight: gwIn.value.trim(), axles: axlesIn.value.trim(),
@@ -2719,8 +2723,8 @@ function openAddUnit(preCompanyId) {
       h("h2", { class: "big", style: "margin:0;font-size:24px" }, "Добавить юнит"),
       h("button", { class: "btn sm ghost", type: "button", text: "✕", style: "font-size:16px;padding:6px 12px", onclick: close })),
     sectTitle("Данные юнита"),
-    grid2(fld("Тип", kindSel), fld("Оператор *", compSel), fld("Юнит № *", numIn), fld("Дата ввода", inServ), fld("VIN #", vinIn)),
-    grid2(fld("Гос. номер #", plateIn), fld("Штат", stateIn), fld("Марка", makeIn), fld("Год", yearIn), fld("Тип топлива", fuelSel), fld("Полная масса", gwIn), fld("Число осей", axlesIn), fld("Снаряж. масса", unladenIn), fld("Цвет", colorIn)),
+    grid2(fld("Тип", kindSel), fld("Оператор *", compSel), fld("Юнит № *", numIn), fld("Дата ввода", inServ), fld("VIN # *", vinIn)),
+    grid2(fld("Гос. номер # *", plateIn), fld("Штат", stateIn), fld("Марка", makeIn), fld("Год", yearIn), fld("Тип топлива", fuelSel), fld("Полная масса", gwIn), fld("Число осей", axlesIn), fld("Снаряж. масса", unladenIn), fld("Цвет", colorIn)),
     sectTitle("Детали владения"),
     grid2(fld("Владение", ownSel)),
     iftaRow,
