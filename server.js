@@ -765,6 +765,7 @@ route('DELETE', '/api/units/:id', PERM('unitDelete'), (ctx) => { delete db.units
 
 // ===== Поиск ремонтных шопов (truck/trailer) — бесплатно через OSM (Nominatim + Overpass) =====
 const SHOP_HEADERS = { 'User-Agent': 'PeresmenkaTMS/1.0 fleet-repair-finder (mirzokli4ev@gmail.com)' };
+const SHOP_CACHE = new Map();
 route('GET', '/api/shops/geocode', AUTH, async (ctx) => {
   const q = str(ctx.query.get('q'), 200);
   if (!q) bad('Укажите адрес или город.');
@@ -787,19 +788,25 @@ route('GET', '/api/shops/near', AUTH, async (ctx) => {
     'nwr' + A + '[amenity=vehicle_inspection];' +
     'nwr' + A + '[shop~"car_repair|truck_repair"]["name"~"truck|diesel|trailer|fleet|semi|big rig",i];' +
     ');out center tags 80;';
+  const cacheKey = lat.toFixed(2) + ',' + lon.toFixed(2) + ',' + radius;
+  const cached = SHOP_CACHE.get(cacheKey);
+  if (cached && (now() - cached.at) < 6 * 3600 * 1000) return { shops: cached.shops };
   const OVERPASS = ['https://overpass.openstreetmap.fr/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
   let data = null, gotAny = false;
-  for (const ep of OVERPASS) {
-    try {
-      const r = await fetch(ep, { method: 'POST', headers: SHOP_HEADERS, body: 'data=' + encodeURIComponent(q), signal: AbortSignal.timeout(12000) });
-      if (!r.ok) continue;
-      const txt = await r.text();
-      if (txt[0] !== '{') continue;
-      const d = JSON.parse(txt);
-      gotAny = true;
-      if (d.elements && d.elements.length) { data = d; break; }
-      if (!data) data = d; // валидный пустой ответ запомним как запасной
-    } catch (e) { /* таймаут/сбой — пробуем следующее зеркало */ }
+  // два прохода по зеркалам — публичный Overpass бывает нестабилен
+  for (let attempt = 0; attempt < 2 && !(data && data.elements && data.elements.length); attempt++) {
+    for (const ep of OVERPASS) {
+      try {
+        const r = await fetch(ep, { method: 'POST', headers: SHOP_HEADERS, body: 'data=' + encodeURIComponent(q), signal: AbortSignal.timeout(14000) });
+        if (!r.ok) continue;
+        const txt = await r.text();
+        if (txt[0] !== '{') continue;
+        const d = JSON.parse(txt);
+        gotAny = true;
+        if (d.elements && d.elements.length) { data = d; break; }
+        if (!data) data = d; // валидный пустой ответ запомним как запасной
+      } catch (e) { /* таймаут/сбой — следующее зеркало */ }
+    }
   }
   if (!data && !gotAny) throw new HttpError(502, 'Сервис поиска шопов сейчас занят, попробуйте ещё раз через минуту.');
   if (!data) data = { elements: [] };
@@ -818,7 +825,9 @@ route('GET', '/api/shops/near', AUTH, async (ctx) => {
     out.push({ name, lat: la, lon: lo, dist: Math.round(dist(la, lo)), phone: t.phone || t['contact:phone'] || '', addr, website: t.website || t['contact:website'] || '', hours: t.opening_hours || '', kind: t.shop || t.amenity || '' });
   }
   out.sort((a, b) => a.dist - b.dist);
-  return { shops: out.slice(0, 60) };
+  const shops = out.slice(0, 60);
+  if (shops.length) { SHOP_CACHE.set(cacheKey, { at: now(), shops }); if (SHOP_CACHE.size > 300) SHOP_CACHE.delete(SHOP_CACHE.keys().next().value); }
+  return { shops };
 });
 
 // Документы юнита: загрузка файла (PDF/картинка) и удаление.
