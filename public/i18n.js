@@ -396,6 +396,8 @@
     "Какие траки отслеживать": "Which trucks to track", "Готово": "Done",
     "Слева — НЕ следим, справа — следим. Нажми на трак, чтобы перенести.": "Left — not tracked, right — tracked. Tap a truck to move it.",
     "НЕ следим": "Not tracked", "Следим": "Tracked",
+    "Счёт «верно» — штаты, найденные с первой попытки. Каждый правильный ответ идёт в зачёт: 20 правильных = 1 очко на вкладке «очки», максимум 5 в месяц. После трёх промахов штат подсветится, и игра пойдёт дальше. Карту можно двигать мышью и приближать колесом или кнопками — пригодится для маленьких штатов на востоке.": "The \"correct\" score counts states found on the first try. Every correct answer counts: 20 correct = 1 point on the \"points\" tab, max 5 per month. After three misses the state is highlighted and the game moves on. You can drag the map with the mouse and zoom with the wheel or buttons — handy for small eastern states.",
+    "Пиши ответ и жми Enter. Регистр и лишние пробелы не важны. 20 правильных = 1 очко на вкладке «очки», максимум 5 в месяц. 50 штатов за игру, у каждого режима своя таблица лучших.": "Type your answer and press Enter. Case and extra spaces don't matter. 20 correct = 1 point on the \"points\" tab, max 5 per month. 50 states per game, each mode has its own leaderboard.",
     // --- форма добавления юнита ---
     "Данные юнита": "Unit Details", "Детали владения": "Ownership Details",
     "Прочее": "Other Details", "Стикеры": "Stickers", "Фото трака": "Truck Photos",
