@@ -392,6 +392,10 @@
     "Тек. пробег": "Current Mileage",
     "След. замена": "Next Oil Change", "Следующий срок": "Next Due",
     "Дата посл. ТО": "Last PM Date", "Пробег посл. ТО": "Last PM Mileage",
+    "Текущий пробег (mi)": "Current mileage (mi)", "Дата посл. замены": "Last change date",
+    "Какие траки отслеживать": "Which trucks to track", "Готово": "Done",
+    "Слева — НЕ следим, справа — следим. Нажми на трак, чтобы перенести.": "Left — not tracked, right — tracked. Tap a truck to move it.",
+    "НЕ следим": "Not tracked", "Следим": "Tracked",
     // --- форма добавления юнита ---
     "Данные юнита": "Unit Details", "Детали владения": "Ownership Details",
     "Прочее": "Other Details", "Стикеры": "Stickers", "Фото трака": "Truck Photos",
