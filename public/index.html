@@ -2081,8 +2081,12 @@ function renderUnits(full) {
 const OIL_INTERVAL = 30000;
 function renderOil() {
   const comps = {}; S.companies.forEach(c => { comps[c.id] = c; });
-  const all = S.units.filter(u => u.kind !== "trailer" && u.ownership === "comp").map(u => ({ u, c: comps[u.companyId] })).filter(x => x.c);
-  all.sort((a, b) => (a.c.name === "Other") - (b.c.name === "Other") || a.c.name.localeCompare(b.c.name, "ru") || a.u.number.localeCompare(b.u.number, "ru"));
+  // Следим по умолчанию только за COMPANY OWNED (comp) и RENTED (rent). OWNER OPERATOR (own) — нет.
+  // Флаг info.oilTrack ("yes"/"no") переопределяет это индивидуально по траку.
+  const OIL_TRACK = u => { const t = (u.info || {}).oilTrack; if (t === "yes") return true; if (t === "no") return false; return u.ownership === "comp" || u.ownership === "rent"; };
+  const pool = S.units.filter(u => u.kind !== "trailer").map(u => ({ u, c: comps[u.companyId] })).filter(x => x.c);
+  const byName = (a, b) => (a.c.name === "Other") - (b.c.name === "Other") || a.c.name.localeCompare(b.c.name, "ru") || a.u.number.localeCompare(b.u.number, "ru");
+  const all = pool.filter(x => OIL_TRACK(x.u)).sort(byName);
   const fmt = n => (n || n === 0) ? Number(n).toLocaleString("ru-RU") : "—";
 
   const count = h("sup", { text: "0" });
@@ -2136,7 +2140,7 @@ function renderOil() {
   function paint() {
     const q = (S.oilQ || "").trim().toLowerCase();
     const k = S.oilCompany || "";
-    const shown = all.filter(x => {
+    const shown = pool.filter(x => OIL_TRACK(x.u)).sort(byName).filter(x => {
       if (k && x.c.name !== k) return false;
       if (!q) return true;
       return (x.u.number + " " + x.c.name + " " + (x.u.driver || "")).toLowerCase().includes(q);
@@ -2147,8 +2151,44 @@ function renderOil() {
   }
   search.addEventListener("input", () => { S.oilQ = search.value; paint(); });
 
+  const ownLbl = u => u.ownership === "comp" ? "Company" : u.ownership === "rent" ? "Rented" : "Owner-op";
+  function openOilEdit() {
+    const overlay = h("div", { style: "position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);padding:16px" });
+    const close = () => overlay.remove();
+    overlay.addEventListener("click", e => { if (e.target === overlay) close(); });
+    const leftList = h("div", { style: "flex:1;min-width:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px" });
+    const rightList = h("div", { style: "flex:1;min-width:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px" });
+    const itemEl = (x, tracked) => h("button", { class: "btn sm ghost", type: "button", style: "justify-content:space-between;text-align:left;width:100%",
+      onclick: () => toggle(x, tracked) },
+      h("span", { style: "min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }, h("b", { text: x.u.number }), h("span", { class: "mono muted", style: "margin-left:8px;font-size:12px", text: x.c.name + " · " + ownLbl(x.u) })),
+      h("span", { style: "margin-left:8px;flex:0 0 auto", text: tracked ? "✕" : "→" }));
+    function fill() {
+      const tracked = pool.filter(x => OIL_TRACK(x.u)).sort(byName);
+      const untracked = pool.filter(x => !OIL_TRACK(x.u)).sort(byName);
+      leftList.replaceChildren(...(untracked.length ? untracked.map(x => itemEl(x, false)) : [h("p", { class: "note", text: "Пусто" })]));
+      rightList.replaceChildren(...(tracked.length ? tracked.map(x => itemEl(x, true)) : [h("p", { class: "note", text: "Пусто" })]));
+    }
+    async function toggle(x, wasTracked) {
+      const val = wasTracked ? "no" : "yes";
+      try { await api("PATCH", "/units/" + x.u.id, { info: { oilTrack: val } }); x.u.info = Object.assign({}, x.u.info, { oilTrack: val }); }
+      catch (e) { toast(e.message || "Ошибка", "err"); return; }
+      fill(); paint();
+    }
+    fill();
+    const panel = h("div", { onclick: e => e.stopPropagation(), style: "background:var(--panel);border:1px solid var(--line);border-radius:16px;max-width:760px;width:100%;max-height:86vh;display:flex;flex-direction:column;padding:18px" },
+      h("div", { class: "row", style: "justify-content:space-between;align-items:center;margin-bottom:6px" }, h("h3", { style: "margin:0", text: "Какие траки отслеживать" }), h("button", { class: "btn sm ghost", type: "button", text: "✕", onclick: close })),
+      h("p", { class: "note", style: "margin:0 0 12px", text: "Слева — НЕ следим, справа — следим. Нажми на трак, чтобы перенести." }),
+      h("div", { style: "display:flex;gap:12px;flex:1;min-height:0" },
+        h("div", { style: "flex:1;min-width:0;display:flex;flex-direction:column" }, h("div", { class: "mono muted", style: "font-size:12px;margin-bottom:6px", text: "НЕ следим" }), leftList),
+        h("div", { style: "width:1px;background:var(--line)" }),
+        h("div", { style: "flex:1;min-width:0;display:flex;flex-direction:column" }, h("div", { class: "mono muted", style: "font-size:12px;margin-bottom:6px", text: "Следим" }), rightList)),
+      h("div", { class: "row end", style: "margin-top:12px" }, h("button", { class: "btn primary", type: "button", text: "Готово", onclick: close })));
+    overlay.appendChild(panel);
+    document.body.appendChild(overlay);
+  }
+
   $("#main").replaceChildren(
-    h("div", { class: "score-head" }, h("h2", { class: "big" }, "замена масла.", count)),
+    h("div", { class: "score-head", style: "display:flex;align-items:center;gap:12px" }, h("h2", { class: "big", style: "margin:0" }, "замена масла.", count), canWrite() ? h("button", { class: "btn sm", type: "button", text: "✎ Edit", style: "margin-left:auto", onclick: openOilEdit }) : null),
     h("p", { class: "note", style: "margin:-6px 0 14px", text: "Меняем каждые " + fmt(OIL_INTERVAL) + " миль. «Поменять на» и «Осталось» считаются сами: последняя замена + " + fmt(OIL_INTERVAL) + " − текущий пробег." }),
     h("div", { style: "display:flex;flex-direction:column;gap:10px;margin:0 0 16px" }, search, chipsRow),
     wrap);

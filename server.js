@@ -698,7 +698,7 @@ route('DELETE', '/api/companies/:id', OWNER, (ctx) => {
 });
 
 // ===== Юниты компании: траки и трейлеры =====
-const UNIT_INFO_KEYS = ['vin', 'make', 'year', 'fuelType', 'state', 'country', 'grossWeight', 'axles', 'unladenWeight', 'color', 'inService', 'plate', 'purchaseType', 'equipProvider', 'ifta', 'fuelCards', 'tolls', 'eld', 'tablets', 'cameras', 'other', 'iftaSticker', 'hutSticker', 'notes', 'annInsp', 'curMileage', 'nextOil', 'nextDue', 'lastPmDate', 'lastPmMileage', 'trailerAnn', 'pti', 'oilLast', 'oilCur'];
+const UNIT_INFO_KEYS = ['vin', 'make', 'year', 'fuelType', 'state', 'country', 'grossWeight', 'axles', 'unladenWeight', 'color', 'inService', 'plate', 'purchaseType', 'equipProvider', 'ifta', 'fuelCards', 'tolls', 'eld', 'tablets', 'cameras', 'other', 'iftaSticker', 'hutSticker', 'notes', 'annInsp', 'curMileage', 'nextOil', 'nextDue', 'lastPmDate', 'lastPmMileage', 'trailerAnn', 'pti', 'oilLast', 'oilCur', 'oilTrack'];
 function pickInfo(src) {
   const out = {}; if (!src || typeof src !== 'object') return out;
   for (const k of UNIT_INFO_KEYS) if (src[k] != null) out[k] = str(src[k], k === 'notes' ? 2000 : 120);
