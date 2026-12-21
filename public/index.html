@@ -2099,8 +2099,9 @@ function renderOil() {
   const wrap = h("div", { style: "overflow-x:auto;border:1px solid var(--line);border-radius:14px" }, table);
   const cell = (child, extra) => h("td", { style: "padding:10px 12px;vertical-align:middle;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent);" + (extra || "") }, child);
 
-  const numInput = (u, key) => {
-    const val = (u.info || {})[key];
+  const numInput = (u, key, fbKey) => {
+    const info = u.info || {};
+    const val = (info[key] != null && info[key] !== "") ? info[key] : (fbKey ? info[fbKey] : undefined);
     if (!canWrite()) return h("span", { text: fmt(val) });
     const inp = h("input", { class: "in", type: "number", value: (val == null ? "" : val), placeholder: "—", style: "width:110px;padding:6px 8px" });
     inp.addEventListener("change", () => busy(inp, async () => {
@@ -2112,7 +2113,8 @@ function renderOil() {
 
   const row = (c, u) => {
     const info = u.info || {};
-    const last = parseFloat(info.oilLast), cur = parseFloat(info.oilCur);
+    const last = parseFloat((info.oilLast != null && info.oilLast !== "") ? info.oilLast : info.lastPmMileage);
+    const cur = parseFloat((info.oilCur != null && info.oilCur !== "") ? info.oilCur : info.curMileage);
     const next = isFinite(last) ? last + OIL_INTERVAL : NaN;
     const remaining = (isFinite(next) && isFinite(cur)) ? next - cur : NaN;
     let remEl;
@@ -2125,8 +2127,8 @@ function renderOil() {
       cell(h("b", { text: u.number })),
       cell(h("span", { style: "font-size:13px", text: c.name })),
       cell(h("span", { style: "font-size:13px", text: u.driver || "—" })),
-      cell(numInput(u, "oilLast")),
-      cell(numInput(u, "oilCur")),
+      cell(numInput(u, "oilLast", "lastPmMileage")),
+      cell(numInput(u, "oilCur", "curMileage")),
       cell(h("span", { class: "mono", text: isFinite(next) ? fmt(next) : "—" })),
       cell(remEl));
   };
@@ -2434,7 +2436,7 @@ function openPerms(user) {
 function openUnitDrawer(company, u) {
   const prev = document.getElementById("unitDrawerOverlay"); if (prev) prev.remove();
   const FIELDS = [["driver", "Водитель"], ["vin", "VIN"], ["make", "Марка"], ["year", "Год"], ["fuelType", "Тип топлива"], ["plate", "Гос. номер"], ["inService", "Дата ввода"], ["grossWeight", "Полная масса"], ["axles", "Число осей"], ["unladenWeight", "Снаряж. масса"], ["color", "Цвет"], ["purchaseType", "Тип покупки"], ["equipProvider", "Поставщик"], ["ifta", "Вкл. в IFTA"], ["iftaSticker", "IFTA Стикер №"], ["hutSticker", "HUT Стикер №"], ["tolls", "Платн. дороги/PrePass"], ["notes", "Заметки"], ["annInsp", "ANN INSP"], ["curMileage", "Тек. пробег"], ["pti", "PTI"]];
-  const OIL_FIELDS = [["nextOil", "След. замена"], ["nextDue", "Следующий срок"], ["lastPmDate", "Дата посл. ТО"], ["lastPmMileage", "Пробег посл. ТО"]];
+  const OIL_FIELDS = [["oilLast", "Меняли на (mi)"], ["oilCur", "Текущий пробег (mi)"], ["lastPmDate", "Дата посл. замены"], ["nextDue", "Следующий срок"]];
   const PTI_OPTS = ["", "Done", "N/A", "Asked", "At home", "At UGL"];
   const DATEK = { annInsp: 1, lastPmDate: 1, trailerAnn: 1, inService: 1 };
   const US_STATES = ["AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"];
