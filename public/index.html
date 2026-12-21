@@ -2158,10 +2158,12 @@ function renderOil() {
     overlay.addEventListener("click", e => { if (e.target === overlay) close(); });
     const leftList = h("div", { style: "flex:1;min-width:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px" });
     const rightList = h("div", { style: "flex:1;min-width:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px" });
-    const itemEl = (x, tracked) => h("button", { class: "btn sm ghost", type: "button", style: "justify-content:space-between;text-align:left;width:100%",
+    const FG = "#49ff8a", DIM = "#2a9d57", BG = "#04140a";
+    const itemEl = (x, tracked) => { const b = h("button", { type: "button", style: "display:flex;align-items:center;gap:8px;justify-content:space-between;text-align:left;width:100%;font-family:'JetBrains Mono',monospace;font-size:13px;color:" + FG + ";background:transparent;border:0;border-bottom:1px solid rgba(73,255,138,.14);padding:9px 10px;cursor:pointer;letter-spacing:.02em",
+      onmouseover: e => { e.currentTarget.style.background = "rgba(73,255,138,.12)"; }, onmouseout: e => { e.currentTarget.style.background = "transparent"; },
       onclick: () => toggle(x, tracked) },
-      h("span", { style: "min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }, h("b", { text: x.u.number }), h("span", { class: "mono muted", style: "margin-left:8px;font-size:12px", text: x.c.name + " · " + ownLbl(x.u) })),
-      h("span", { style: "margin-left:8px;flex:0 0 auto", text: tracked ? "✕" : "→" }));
+      h("span", { style: "min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }, h("span", { style: "color:" + FG + ";font-weight:700", text: (tracked ? "" : "› ") + x.u.number }), h("span", { style: "margin-left:8px;color:" + DIM + ";font-size:11px", text: x.c.name + " · " + ownLbl(x.u) })),
+      h("span", { style: "margin-left:8px;flex:0 0 auto;color:" + FG, text: tracked ? "✕" : "→" })); return b; };
     function fill() {
       const tracked = pool.filter(x => OIL_TRACK(x.u)).sort(byName);
       const untracked = pool.filter(x => !OIL_TRACK(x.u)).sort(byName);
@@ -2175,14 +2177,16 @@ function renderOil() {
       fill(); paint();
     }
     fill();
-    const panel = h("div", { onclick: e => e.stopPropagation(), style: "background:var(--panel);border:1px solid var(--line);border-radius:16px;max-width:760px;width:100%;max-height:86vh;display:flex;flex-direction:column;padding:18px" },
-      h("div", { class: "row", style: "justify-content:space-between;align-items:center;margin-bottom:6px" }, h("h3", { style: "margin:0", text: "Какие траки отслеживать" }), h("button", { class: "btn sm ghost", type: "button", text: "✕", onclick: close })),
-      h("p", { class: "note", style: "margin:0 0 12px", text: "Слева — НЕ следим, справа — следим. Нажми на трак, чтобы перенести." }),
-      h("div", { style: "display:flex;gap:12px;flex:1;min-height:0" },
-        h("div", { style: "flex:1;min-width:0;display:flex;flex-direction:column" }, h("div", { class: "mono muted", style: "font-size:12px;margin-bottom:6px", text: "НЕ следим" }), leftList),
-        h("div", { style: "width:1px;background:var(--line)" }),
-        h("div", { style: "flex:1;min-width:0;display:flex;flex-direction:column" }, h("div", { class: "mono muted", style: "font-size:12px;margin-bottom:6px", text: "Следим" }), rightList)),
-      h("div", { class: "row end", style: "margin-top:12px" }, h("button", { class: "btn primary", type: "button", text: "Готово", onclick: close })));
+    const colHead = t => h("div", { style: "font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:" + DIM + ";border-bottom:1px solid rgba(73,255,138,.3);padding-bottom:7px;margin-bottom:6px;text-shadow:0 0 6px rgba(73,255,138,.4)", text: t });
+    [leftList, rightList].forEach(l => { l.style.cssText += ";padding-right:4px"; });
+    const panel = h("div", { onclick: e => e.stopPropagation(), style: "background:" + BG + ";border:1px solid rgba(73,255,138,.45);border-radius:10px;max-width:780px;width:100%;max-height:86vh;display:flex;flex-direction:column;padding:20px;box-shadow:0 0 40px rgba(73,255,138,.18),inset 0 0 60px rgba(73,255,138,.05);color:" + FG },
+      h("div", { style: "display:flex;justify-content:space-between;align-items:center;margin-bottom:4px" }, h("div", { style: "font-family:'JetBrains Mono',monospace;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:" + FG + ";text-shadow:0 0 8px rgba(73,255,138,.5)", text: "◢ OIL TRACKING ◣" }), h("button", { type: "button", style: "background:transparent;border:1px solid rgba(73,255,138,.4);color:" + FG + ";border-radius:6px;padding:4px 10px;cursor:pointer;font-family:'JetBrains Mono',monospace", text: "✕", onclick: close })),
+      h("div", { style: "font-family:'JetBrains Mono',monospace;font-size:12px;color:" + DIM + ";margin:0 0 14px", text: "> нажми на трак, чтобы перенести между списками" }),
+      h("div", { style: "display:flex;gap:16px;flex:1;min-height:0" },
+        h("div", { style: "flex:1;min-width:0;display:flex;flex-direction:column" }, colHead("✖ не следим"), leftList),
+        h("div", { style: "width:1px;background:linear-gradient(rgba(73,255,138,0),rgba(73,255,138,.5),rgba(73,255,138,0))" }),
+        h("div", { style: "flex:1;min-width:0;display:flex;flex-direction:column" }, colHead("✓ следим"), rightList)),
+      h("div", { style: "display:flex;justify-content:flex-end;margin-top:14px" }, h("button", { type: "button", style: "background:rgba(73,255,138,.15);border:1px solid rgba(73,255,138,.5);color:" + FG + ";border-radius:6px;padding:8px 20px;cursor:pointer;font-family:'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase", text: "Готово", onclick: close })));
     overlay.appendChild(panel);
     document.body.appendChild(overlay);
   }
