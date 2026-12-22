@@ -1999,7 +1999,7 @@ function renderUnits(full) {
     h("b", { style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap", text: top || "—" }),
     bottom ? h("span", { class: "mono muted", style: "font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap", text: bottom }) : null);
 
-  const fmtD = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ""); return m ? m[3] + "." + m[2] + "." + m[1] : (v || ""); };
+  const fmtD = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ""); return m ? m[2] + "." + m[3] + "." + m[1] : (v || ""); };
   // Annual Inspection: для трака — annInsp, для трейлера — trailerAnn (с фолбэком). Подсветка по сроку истечения.
   const annCellFor = u => {
     const info = u.info || {};
@@ -2481,7 +2481,7 @@ function openUnitDrawer(company, u) {
   const DATEK = { annInsp: 1, lastPmDate: 1, trailerAnn: 1, inService: 1 };
   const US_STATES = ["AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"];
   const getv = k => k === "driver" ? (u.driver || "") : ((u.info || {})[k] || "");
-  const fmtDate = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ""); return m ? m[3] + "." + m[2] + "." + m[1] : (v || ""); };
+  const fmtDate = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ""); return m ? m[2] + "." + m[3] + "." + m[1] : (v || ""); };
   const shown = k => k === "plate" ? ((getv("plate") || "") + (getv("state") ? " " + getv("state") : "")) : (DATEK[k] ? fmtDate(getv(k)) : getv(k));
 
   const close = () => {
